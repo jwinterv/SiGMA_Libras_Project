@@ -1,6 +1,6 @@
 opencv-python
 mediapipe
-tensorflow
+tf
 pandas
 scikit-learn
 joblib
