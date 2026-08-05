@@ -1,82 +1,140 @@
-# **SiGMA - Sistema de Gestos com Mapeamento Autônomo**
+# SiGMA
 
-O **SiGMA** é um protótipo de **visão computacional** com **aprendizado de máquina** para o reconhecimento de **gestos** da **Língua Brasileira de Sinais (LIBRAS)**. Utiliza uma **rede neural MLP** para classificar gestos capturados **em tempo real** via **webcam**, oferecendo potencial educacional e de acessibilidade.
+> Sistema de Gestos com Mapeamento Autônomo para prática do alfabeto em LIBRAS.
 
----
+O **SiGMA** é uma experiência interativa de visão computacional que reconhece, em tempo real, gestos estáticos do alfabeto em LIBRAS pela webcam. O projeto foi desenvolvido no contexto do **Ramo Estudantil IEEE do IFF Campos Centro**, unindo tecnologia, educação e acessibilidade.
 
-## **Como Funciona**
-1. **Coleta de dados:** Utiliza **MediaPipe** para extrair **21 landmarks** das mãos e salvar em um dataset.
-2. **Treinamento:** Uma **MLP** aprende a relação entre os padrões geométricos das mãos e as letras.
-3. **Classificação:** O modelo treinado reconhece gestos em **tempo real**.
+## O que a aplicação oferece
 
----
+- Reconhecimento de gestos estáticos em tempo real via webcam.
+- Modo **Aprender**, com referência visual por letra e validação ao vivo.
+- Modo **Quiz** cronometrado, com três dificuldades.
+- Ranking Top 10 separado por dificuldade, com destaque para o pódio.
+- Salvamento e retomada de uma partida de quiz.
+- Tela de vitrine explicando o funcionamento do sistema e suas perspectivas futuras.
 
-## **Instalação**
-Clone o repositório e instale as dependências:
+## Como funciona
+
+```mermaid
+flowchart LR
+    A[Webcam] --> B[MediaPipe]
+    B --> C[21 landmarks da mão]
+    C --> D[Normalização]
+    D --> E[MLP]
+    E --> F[Probabilidades por letra]
+    F --> G[Previsão estabilizada]
+```
+
+1. A webcam registra cada frame.
+2. O MediaPipe localiza a mão e extrai 21 landmarks.
+3. As coordenadas são normalizadas em relação ao punho e à escala da mão.
+4. As 63 features resultantes (`21 × x, y, z`) alimentam uma MLP.
+5. A aplicação calcula a média das probabilidades dos 10 frames mais recentes para reduzir oscilações na previsão.
+
+### Arquitetura do modelo
+
+```text
+63 features → Dense(128, ReLU) → Dropout(0.2)
+            → Dense(64, ReLU)  → Dropout(0.2)
+            → Dense(20, Softmax)
+```
+
+O modelo é treinado com Adam e `categorical_crossentropy`. A camada de saída acompanha automaticamente a quantidade de rótulos disponíveis no dataset durante o treinamento.
+
+## Letras reconhecidas
+
+A versão atual foi projetada para gestos estáticos:
+
+```text
+A B C D E F G I L M N O P Q R S T U V W
+```
+
+Letras que dependem de movimento não são suportadas nesta versão, pois exigem um modelo temporal capaz de analisar sequências de frames.
+
+## Modo Quiz
+
+Cada rodada dura 20 segundos. Ao acertar uma letra, a próxima aparece imediatamente; caso o tempo da letra termine, o desafio avança.
+
+| Dificuldade | Tempo por letra | Pontos por acerto |
+| --- | ---: | ---: |
+| Fácil | 4 s | 1 |
+| Médio | 3 s | 2 |
+| Difícil | 2 s | 3 |
+
+O ranking é salvo localmente em `data/ranking.json`, separado por dificuldade. Durante uma partida, pressione `S` para salvá-la e `C`, no menu inicial, para continuar depois.
+
+## Instalação
+
+Requer Python 3.10+ e uma webcam disponível.
+
+```bash
+python -m venv .venv
+```
+
+Ative o ambiente virtual:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Instale as dependências:
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
+## Execução
 
-## **Como Executar** 
+Execute os comandos a partir da raiz do repositório:
 
-O arquivo hand_gestures.csv contém 1895 dados de treinamento, contendo landmarks para todas as letras do alfabeto, excluindo H, J, K, X, Y e Z. O treinamento com esse conjunto gerou uma rede com 99.86% de precisão. Contudo, recomenda-se a adição de mais dados.
-
-Para criar seu próprio conjunto de dados, execute o script **capture.py**. Ele irá ativar sua webcam e aguardar que você pressione uma tecla para cada gesto.
 ```bash
-python capture.py
-```
-* Pressione uma tecla de 'A' a 'Z' para definir o rótulo do gesto.
-* Pressione a barra de espaço para capturar e salvar as landmarks.
-* Repita o processo para cada letra que você deseja adicionar ao seu banco de dados.
-
-Uma vez que você tenha um conjunto de dados (hand_gestures.csv), execute o script de treinamento. Ele construirá e treinará a rede neural, salvando o modelo e o codificador de rótulos.
-```bash
-python train.py
-```
-Após o treinamento, você pode usar o modelo para reconhecer gestos em tempo real. Este script irá carregar o modelo treinado e exibir a sua previsão na tela.
-```bash
-python classify.py
+python src/classify.py
 ```
 
----
+Outros scripts disponíveis:
 
-## **Estrutura do Projeto**
+```bash
+python src/capture.py  # adiciona amostras ao dataset
+python src/train.py    # treina e salva um novo modelo
+```
 
-````
-HandGestureRecognizer/
-├── .gitignore                
-├── README.md                 
-├── requirements.txt       
-├── src
-    └── capture.py                # Script para captura de dados
-    └── preprocess.py             # Script com as funções de normalização
-    └── train.py                  # Script para o treinamento da rede
-    └── classify.py               # Script para classificação em tempo real
-├── data/                     # Diretório para o conjunto de dados
-    └── hand_gestures.csv
-├── models/                   # Diretório para o modelo e o codificador de rótulos
-    └── .gitkeep
-````
+## Controles principais
 
----
+| Tela | Controles |
+| --- | --- |
+| Menu | `Enter`: quiz · `A`: aprender · `N`: explorar · `P`: ranking · `C`: retomar quiz salvo |
+| Quiz | `S`: salvar · `H`: início · `R`: reiniciar · `Q`: sair |
+| Aprender | `←` / `→`: navegar pelas letras · `H`: início |
+| Ranking | `←` / `→`: trocar dificuldade · `H` ou `Esc`: início |
+| Resultado | digite o nome · `Enter`: salvar pontuação |
 
-## **Limitações Atuais**
+## Estrutura do projeto
 
-O projeto em sua versão atual possui algumas limitações importantes, que servem como ponto de partida para futuras melhorias:
+```text
+SiGMA_Libras_Project/
+├── assets/
+│   ├── qr-repositorio.png        # QR Code opcional para a tela de vitrine
+│   └── referencias/              # imagens de apoio do modo Aprender
+├── data/
+│   └── hand_gestures.csv         # landmarks e rótulos do dataset
+├── models/
+│   ├── gesture_recognizer_mlp.h5
+│   ├── label_encoder.joblib
+│   └── hand_landmarker.task
+└── src/
+    ├── capture.py
+    ├── classify.py
+    ├── preprocess.py
+    └── train.py
+```
 
-* **Generalização**: O modelo foi treinado com dados de um único usuário, o que pode limitar sua capacidade de generalização. Para garantir um reconhecimento mais preciso, é necessário expandir o conjunto de dados.
-* **Fatores Ambientais**: A performance do sistema é sensível a condições de iluminação, fundos e oclusão parcial da mão.
-* **Gesto Isolado**: O projeto se limita a gestos estáticos e não tem capacidade para analisar a sequência ou o contexto dos gestos. 
-* **Variações de Pose**: Apesar da normalização, o modelo pode classificar incorretamente um gesto se houver pequenas variações na sua execução.
+## Limitações e próximos passos
 
----
+- O reconhecimento é limitado a poses estáticas.
+- Desempenho pode variar com iluminação, oclusão e execução do gesto.
+- A generalização melhora com amostras de diferentes pessoas, ambientes e mãos.
+- O próximo salto técnico é reconhecer gestos dinâmicos com sequências temporais, por exemplo usando LSTM, GRU ou Transformer.
 
-## **Melhorias Futuras**
+## Instituição
 
-* **Reconhecimento de Gestos Dinâmicos**: Expandir o modelo para analisar gestos com movimento, como as letras H, J, K, X, Y e Z. 
-* **Expansão do Conjunto de Dados**: Coletar dados de múltiplos usuários para melhorar a generalização e a inclusão do modelo. 
-* **Aumento da Robustez**: Otimizar o sistema para funcionar de forma mais confiável em diferentes condições de iluminação e fundos. 
-* **Feedback Detalhado**: Aprimorar o feedback para ajudar os usuários a corrigir a execução dos gestos.
+Desenvolvido pelo **Ramo Estudantil IEEE — IFF Campos Centro**.

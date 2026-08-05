@@ -1,7 +1,11 @@
 import cv2
 import mediapipe as mp
 import csv
+from pathlib import Path
 from preprocess import normalize_landmarks
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_PATH = PROJECT_ROOT / 'data' / 'hand_gestures.csv'
 
 # Inicializa o MP
 mp_hands = mp.solutions.hands
@@ -22,7 +26,7 @@ captured_count = 0
 
 # Abre o arquivo CSV no modo 'append' (a+) para adicionar novas linhas
 # A opção newline='' é para evitar linhas em branco entre os dados
-with open('../data/hand_gestures.csv', 'a+', newline='') as f:
+with DATA_PATH.open('a+', newline='') as f:
     writer = csv.writer(f)
 
     # Define os cabeçalhos do CSV (apenas se o arquivo estiver vazio)
