@@ -1,8 +1,14 @@
+<<<<<<< HEAD
 tensorflow
 keras
 mediapipe
 opencv-python
 numpy
+=======
+opencv-python
+mediapipe
+tf
+>>>>>>> 3b1a7daaadbb042ea6fd1bf8d1964d1af97e8ed0
 pandas
 scikit-learn
 joblib
