@@ -1,6 +1,8 @@
-opencv-python
-mediapipe
 tensorflow
+keras
+mediapipe
+opencv-python
+numpy
 pandas
 scikit-learn
 joblib

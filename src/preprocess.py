@@ -1,31 +1,43 @@
 import math
-import mediapipe as mp
-
 
 def normalize_landmarks(hand_landmarks):
     """
-    Normaliza as landmarks da mão para remover a dependência da posição e escala.
-    A normalização é feita em relação à landmark do punho (ponto 0).
-    A escala é normalizada pela distância entre o punho e a ponta do dedo médio (ponto 12).
+    Normaliza as landmarks da mão para remover dependência de posição e escala.
+
+    Compatível com:
+    - MediaPipe Solutions (hand_landmarks.landmark)
+    - MediaPipe Tasks (lista de landmarks)
+
+    A normalização é feita em relação ao punho (landmark 0) e
+    a escala é ajustada pela distância entre o punho e a ponta
+    do dedo médio (landmark 12).
 
     Args:
-        hand_landmarks: Objeto mediapipe.framework.formats.landmark_list.NormalizedLandmarkList
-                        contendo as 21 landmarks da mão.
+        hand_landmarks: Lista de 21 landmarks ou objeto NormalizedLandmarkList.
 
     Returns:
-        Uma lista de 63 valores (x, y, z para cada uma das 21 landmarks) normalizados.
+        Lista com 63 valores normalizados (x, y, z).
     """
+
     if not hand_landmarks:
         return []
 
-    # Extrai as coordenadas do punho (landmark 0) como ponto de referência
-    wrist = hand_landmarks.landmark[0]
+    # Compatibilidade com as duas APIs do MediaPipe
+    if hasattr(hand_landmarks, "landmark"):
+        landmarks = hand_landmarks.landmark  # API antiga
+    else:
+        landmarks = hand_landmarks  # MediaPipe Tasks
 
-    # Extrai as coordenadas da ponta do dedo médio (landmark 12) para normalizar a escala
-    middle_finger_tip = hand_landmarks.landmark[12]
+    if len(landmarks) != 21:
+        return []
 
-    # Calcula a distância euclidiana entre o punho e a ponta do dedo médio
-    # Essa distância será nosso fator de normalização da escala
+    # Coordenadas do punho (landmark 0)
+    wrist = landmarks[0]
+
+    # Coordenadas da ponta do dedo médio (landmark 12)
+    middle_finger_tip = landmarks[12]
+
+    # Distância euclidiana entre o punho e a ponta do dedo médio
     distance = math.sqrt(
         (middle_finger_tip.x - wrist.x) ** 2 +
         (middle_finger_tip.y - wrist.y) ** 2 +
@@ -37,15 +49,16 @@ def normalize_landmarks(hand_landmarks):
         return []
 
     normalized_data = []
-    for landmark in hand_landmarks.landmark:
-        # Normaliza a posição em relação ao punho
-        normalized_x = (landmark.x - wrist.x)
-        normalized_y = (landmark.y - wrist.y)
-        normalized_z = (landmark.z - wrist.z)
 
-        # Normaliza a escala usando a distância punho-dedo médio
-        normalized_data.append(normalized_x / distance)
-        normalized_data.append(normalized_y / distance)
-        normalized_data.append(normalized_z / distance)
+    for landmark in landmarks:
+        normalized_x = (landmark.x - wrist.x) / distance
+        normalized_y = (landmark.y - wrist.y) / distance
+        normalized_z = (landmark.z - wrist.z) / distance
+
+        normalized_data.extend([
+            normalized_x,
+            normalized_y,
+            normalized_z
+        ])
 
     return normalized_data
